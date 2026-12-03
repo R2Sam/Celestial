@@ -47,16 +47,17 @@ def Leapfrog(craft, bodies, phase, dt: float):
 	Circular(bodies, phase + dt)
 
 def SemiMajor(r, v, gm):
-	vLen = np.linalg.norm(v, axis=1)
-	rLen = np.linalg.norm(r, axis=1)
+	vLen = np.linalg.norm(v)
+	rLen = np.linalg.norm(r)
 
 	return (2 / rLen - vLen**2 / gm)**-1
 
 def Eccintricity(r, v, gm):
-	vLen = np.linalg.norm(v, axis=1)
-	rLen = np.linalg.norm(r, axis=1)
+	vLen = np.linalg.norm(v)
+	rLen = np.linalg.norm(r)
+	scalar = (vLen**2 / gm) - (1 / rLen)
 
-	return (vLen**2 / gm - 1 / rLen) * r - ((r.dot(v)) / gm) * v
+	return (scalar * r - ((np.dot(r[:], v)) / gm) * v)
 
 def Argument(e):
 	return np.atan2(e[:, 1], e[:, 0])
@@ -89,30 +90,30 @@ def main():
 	bodies = [sun, planet]
 
 	steps = 10000 * 1
-	orbits = 10
+	orbits = 1
 	dt = 2 * np.pi / steps
 
-	craftPositions = []
-	craftVelocities = []
+	craftPositions = np.array([]).reshape(0,2)
+	craftVelocities = np.array([]).reshape(0,2)
 
-	sunPositions = []
-	planetPositions = []
+	sunPositions = np.array([]).reshape(0,2)
+	planetPositions = np.array([]).reshape(0,2)
 
-	time = []
+	time = np.array([])
 
 	outputString = str("")
 
 	for i in range(int(steps * orbits)):
 		phase = (i / steps) * 2 * np.pi
 
-		craftPositions.append(craft.pos.copy())
-		craftVelocities.append(craft.vel.copy())
+		craftPositions = np.vstack((craftPositions, craft.pos))
+		craftVelocities = np.vstack((craftVelocities, craft.vel))
 
-		sunPositions.append(sun.pos.copy())
-		planetPositions.append(planet.pos.copy())
+		sunPositions = np.vstack((sunPositions, sun.pos))
+		planetPositions = np.vstack((planetPositions, planet.pos))
 
 		yr = (phase + dt) / (2 * np.pi)
-		time.append(yr)
+		time = np.append(time, yr)
 
 		Leapfrog(craft, bodies, phase, dt)
 	
@@ -123,9 +124,9 @@ def main():
 
 	print(np.linalg.norm(eDiff))
 
-	plt.plot(*zip(*craftPositions))
-	plt.plot(*zip(*sunPositions))
-	plt.plot(*zip(*planetPositions))
+	plt.plot(craftPositions[:, 0], craftPositions[:, 1])
+	plt.plot(sunPositions[:, 0], sunPositions[:, 1])
+	plt.plot(planetPositions[:, 0], planetPositions[:, 1])
 	plt.title("Bodies positions")
 	plt.xlabel(f"X\n{outputString}")
 	plt.ylabel("Y")
